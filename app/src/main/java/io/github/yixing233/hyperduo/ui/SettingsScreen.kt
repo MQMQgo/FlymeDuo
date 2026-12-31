@@ -485,6 +485,9 @@ fun SettingsScreen(repository: SettingsRepository) {
             contentWindowInsets = WindowInsets(0, 0, 0, 0),
             snackbarHost = { SnackbarHost(snackbarHostState) },
         ) { padding ->
+            val backup = rememberBackupActions(repository, showMessage) {
+                settings = repository.read()
+            }
             // Match HyperChanger's mainTabNavigation directly. Each page has its own
             // enter/exit tracks, including interruption handling on a rapid reversal.
             AnimatedContent(
@@ -554,7 +557,7 @@ fun SettingsScreen(repository: SettingsRepository) {
                                     )
                                 }
                                 SettingsTab.About -> aboutTab(
-                                    settingsState.value, serviceState.value, updater, showMessage,
+                                    settingsState.value, serviceState.value, updater, showMessage, backup,
                                 ) { block -> update(block) }
                             }
                         }
@@ -1392,9 +1395,11 @@ private fun LazyListScope.aboutTab(
     service: XposedService?,
     updater: UpdateController,
     showMessage: (String) -> Unit,
+    backup: BackupActions,
     update: ((SettingsRepository) -> Unit) -> Unit,
 ) {
     item { ActivatedRow(settings = settings, service = service) }
+    item { BackupCard(backup) }
     item { InfoCard(service = service) }
     item { UpdateCard(updater, showMessage) }
     item {

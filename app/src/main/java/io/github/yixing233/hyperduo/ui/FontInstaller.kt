@@ -99,6 +99,27 @@ internal object FontInstaller {
             }
         }
 
+    /** Restore under this package's media directory. Keep the previous file until commit. */
+    internal fun restore(context: Context, staged: File, name: String): File {
+        val dir = checkNotNull(destinationDir(context))
+        val requested = File(dir, safeName(name))
+        val target = if (requested.createNewFile()) requested else
+            File.createTempFile(requested.nameWithoutExtension.padEnd(3, '_') + "-", "." + requested.extension, dir)
+        try {
+            staged.inputStream().buffered(MARK_LIMIT).use { input ->
+                require(isFont(input))
+                check(writeVerified(input, target) == null)
+            }
+            target.setReadable(WORLD_READ, false)
+            dir.setReadable(WORLD_READ, false)
+            dir.setExecutable(true, false)
+            return target
+        } catch (error: Exception) {
+            target.delete()
+            throw error
+        }
+    }
+
     /** Deletes [path] if it is one of ours, so removing a font leaves nothing behind. */
     internal suspend fun remove(path: String) = withContext(Dispatchers.IO) {
         if (path.isBlank()) return@withContext
@@ -118,8 +139,10 @@ internal object FontInstaller {
     }
 
     /** The name to file the font under, derived from the picker's own suggestion. */
-    private fun displayName(context: Context, source: Uri): String {
-        val raw = queryName(context, source) ?: "font"
+    private fun displayName(context: Context, source: Uri): String =
+        safeName(queryName(context, source) ?: "font")
+
+    private fun safeName(raw: String): String {
         // The name is used as a file name, so it is stripped of anything that
         // would move it out of the directory or upset the file system. A provider
         // is free to return a path with separators in it.
@@ -127,7 +150,7 @@ internal object FontInstaller {
             .replace(Regex("[^A-Za-z0-9._\\u4e00-\\u9fff-]"), "_")
             .take(64)
         return when {
-            cleaned.isBlank() -> "font.ttf"
+            cleaned.isBlank() || cleaned == "." || cleaned == ".." -> "font.ttf"
             cleaned.contains('.') -> cleaned
             else -> "$cleaned.ttf"
         }

@@ -4,7 +4,7 @@
     <string name="drawing_quick_edit_title">Quick edit</string>
     <string name="drawing_order_title">Component order</string>
     <string name="app_name">FlymeDuo</string>
-    <string name="home_title">HyperDuo (Flyme fork)</string>
+    <string name="home_title">@string/app_name</string>
     <string name="xposed_description">Merges Wi-Fi, mobile signal and battery into a single iPhone-Duo style trio glyph in the status bar.</string>
 
 

@@ -15,12 +15,14 @@ android {
     // Namespace of the settings classes and the Xposed entry point.
     namespace = "io.github.yixing233.hyperduo"
     compileSdk = 37
+    sourceSets.getByName("main").kotlin.directories.add("../backup")
 
     defaultConfig {
         // Android and LSPosed use the installed package ID to identify this fork.
         applicationId = "io.github.mqmqgo.flymeduo"
         minSdk = 29
         targetSdk = 36
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         versionCode = tagVersionCode ?: 2
         versionName = tagVersionName ?: "1.1"
     }
@@ -84,6 +86,8 @@ kotlin {
 }
 
 dependencies {
+    androidTestImplementation("androidx.test:runner:1.7.0")
+
     // Provided by the Xposed framework at runtime, never bundled.
     compileOnly("io.github.libxposed:api:102.0.0")
     // Needed by the settings app to talk to the framework service.
@@ -91,6 +95,8 @@ dependencies {
 
     implementation("androidx.core:core-ktx:1.19.0")
     implementation("androidx.activity:activity-compose:1.13.0")
+    implementation("androidx.lifecycle:lifecycle-runtime-compose:2.11.0")
+    implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.11.0")
     // The updater does its network work off the main thread and reports state
     // back on it; Compose alone has no scheduling primitive for that.
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")

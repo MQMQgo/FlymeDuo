@@ -23,6 +23,7 @@
 # Build output
 /build/
 /app/build/
+/migration/build/
 /dist/
 /.gradle/
 /.kotlin/

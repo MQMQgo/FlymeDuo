@@ -1,0 +1,14 @@
+<resources>
+    <string name="exporter_short_name">Settings Exporter</string>
+    <string name="exporter_name">FlymeDuo Settings Exporter</string>
+    <string name="exporter_help">Save your previous settings and custom font to a shared folder such as Downloads. Uninstall this exporter once you have checked the settings in the new FlymeDuo.</string>
+    <string name="exporter_found">Found %1$d saved preferences</string>
+    <string name="exporter_empty">No saved settings found. If you removed the old app, open an existing backup in the new app.</string>
+    <string name="exporter_save">Export settings</string>
+    <string name="exporter_continue">Save backup and return to import</string>
+    <string name="exporter_working">Saving backup…</string>
+    <string name="exporter_done">Backup saved. In the new app, select the ZIP file under About → Import settings.</string>
+    <string name="exporter_missing_font">Settings saved. The original font is unavailable or exceeds 64 MB. Pick it again in the new app.</string>
+    <string name="exporter_failed">Could not save the backup. Check available space or try another folder.</string>
+    <string name="exporter_no_picker">Enable the system file picker first.</string>
+</resources>

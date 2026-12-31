@@ -1,0 +1,22 @@
+<resources>
+    <string name="backup_migrate">从旧版迁移</string>
+    <string name="backup_migrate_summary">打开导出助手，保存备份后返回这里确认导入。</string>
+    <string name="backup_import">导入配置</string>
+    <string name="backup_import_summary">选择 FlymeDuo 备份 ZIP 或旧版 hyperduo_settings.xml。</string>
+    <string name="backup_export">导出配置</string>
+    <string name="backup_export_summary">将圆环、胶囊等设置和自定义字体保存为 ZIP。</string>
+    <string name="backup_exported">配置已导出</string>
+    <string name="backup_exported_without_font">配置已导出。字体文件不可用或超过 64 MB，已跳过。</string>
+    <string name="backup_export_failed">导出失败，请检查可用空间或换一个保存位置。</string>
+    <string name="backup_invalid">无法读取配置，请选择完整的 FlymeDuo 备份或旧版设置 XML。</string>
+    <string name="backup_no_picker">无法打开导出助手或系统文件选择器。</string>
+    <string name="backup_confirm_title">导入配置？</string>
+    <string name="backup_confirm_summary">将用备份中的 %1$d 项设置替换当前配置。备份中缺少的设置会恢复默认值。</string>
+    <string name="backup_skipped">另有 %1$d 项设置与本版不兼容，将自动跳过。</string>
+    <string name="backup_font">将同时恢复字体 %1$s。</string>
+    <string name="backup_missing_font">备份里缺少字体文件，将保留当前字体。</string>
+    <string name="backup_confirm">确认导入</string>
+    <string name="backup_importing">正在导入…</string>
+    <string name="backup_import_failed">导入失败，请检查备份文件和可用空间。</string>
+    <string name="backup_imported">已导入配置。首次启用新版时，请在 LSPosed 中勾选系统界面并重启作用域。</string>
+</resources>

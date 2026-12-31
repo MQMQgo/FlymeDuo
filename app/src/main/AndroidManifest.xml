@@ -14,6 +14,11 @@
          and on MIUI they must first flip "install unknown apps" for this app. -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 
+    <!-- Show the migration shortcut only while the old-package exporter is installed. -->
+    <queries>
+        <package android:name="io.github.yixing233.hyperduo" />
+    </queries>
+
     <!-- miuix-blur declares android:minSdkVersion="33" because its effects need
          RuntimeShader. We keep 29: every effect in the library is gated on
          isRuntimeShaderSupported() at runtime and silently falls back to plain

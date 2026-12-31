@@ -236,6 +236,8 @@ internal class UpdateController(private val context: Context) {
                     downloadFrom(info, file) { fraction ->
                         state = UpdateState.Downloading(info, fraction)
                     }
+                    val downloaded = context.packageManager.getPackageArchiveInfo(file.absolutePath, 0)
+                    check(downloaded?.packageName == context.packageName) { "Unexpected APK package" }
                     file
                 }
             }
@@ -391,38 +393,37 @@ private fun fetchLatestFrom(url: String): UpdateInfo? {
     }
 }
 
-/**
- * Maps a release payload onto [UpdateInfo].
- *
- * <p>The first APK asset wins. GitHub lets a release carry several, and the
- * publishing workflow attaches exactly one, so anything beyond ordering by name
- * would be guessing.
- */
-private fun parseRelease(json: JSONObject): UpdateInfo {
+/** A release may also carry the one-off exporter for the old package. */
+internal fun parseRelease(json: JSONObject): UpdateInfo {
     val tag = json.optString("tag_name").ifBlank { throw IllegalStateException("tag_name missing") }
     val version = tag.trim().removePrefix("v").removePrefix("V")
     val assets = json.optJSONArray("assets")
     var apkUrl = ""
-    var apkName = "HyperDuo-$version.apk"
+    val apkName = "FlymeDuo-$version.apk"
     var apkSize = 0L
     var assetId = 0L
     if (assets != null) {
         for (i in 0 until assets.length()) {
             val asset = assets.optJSONObject(i) ?: continue
             val name = asset.optString("name")
-            if (!name.endsWith(".apk", ignoreCase = true)) continue
+            if (name != apkName) continue
             apkUrl = asset.optString("browser_download_url")
-            apkName = name
             apkSize = asset.optLong("size")
             assetId = asset.optLong("id")
             break
         }
     }
-    if (apkUrl.isBlank() && assetId <= 0L) throw IllegalStateException("no apk asset")
+    val notes = json.optString("body").trim()
+    if (apkUrl.isBlank() && assetId <= 0L) {
+        // The fork also publishes commit-pinned links in the release notes.
+        val prefix = Regex.escape("https://raw.githubusercontent.com/$REPO/")
+        val link = Regex("\\((${prefix}[0-9a-f]{40}/${Regex.escape(apkName)})\\)")
+        apkUrl = link.find(notes)?.groupValues?.get(1) ?: error("no FlymeDuo APK")
+    }
     return UpdateInfo(
         tag = tag,
         version = version,
-        notes = json.optString("body").trim(),
+        notes = notes,
         pageUrl = json.optString("html_url").ifBlank { RELEASES_PAGE },
         apkUrl = apkUrl,
         apkName = apkName,

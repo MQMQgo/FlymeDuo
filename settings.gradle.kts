@@ -25,4 +25,4 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "HyperDuo"
-include(":app")
+include(":app", ":migration")

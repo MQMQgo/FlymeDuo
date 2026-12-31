@@ -13,8 +13,10 @@ package io.github.yixing233.hyperduo.ui
 import android.content.Context
 import android.content.Intent
 import android.content.SharedPreferences
+import android.net.Uri
 import android.util.Log
 import androidx.core.content.edit
+import io.github.mqmqgo.flymeduo.backup.SettingsArchive
 import io.github.yixing233.hyperduo.HyperDuoApp
 import io.github.yixing233.hyperduo.Prefs
 import io.github.yixing233.hyperduo.TrioSettings
@@ -424,125 +426,69 @@ class SettingsRepository(context: Context) {
      * connected writes only land in the app's file, so a plain "push on write"
      * would leave SystemUI running with stale values from a previous session.
      */
-    fun syncAllToFramework() {
-        val current = preferences()
-        val snapshot = TrioSettings.from(current, density)
-        // The component switches go out under the CURRENT arrangement's key. The hooked
-        // process reads the same way, so both sides agree about which set is live without
-        // having to exchange two snapshots.
-        val style = Prefs.normalizeTrioStyle(snapshot.trioStyle)
-        push { prefs ->
-            prefs.putBoolean(Prefs.KEY_ENABLED, snapshot.enabled)
-            prefs.putBoolean(Prefs.styledKey(Prefs.KEY_SHOW_WIFI, style), snapshot.showWifi)
-            prefs.putBoolean(Prefs.styledKey(Prefs.KEY_SHOW_MOBILE, style), snapshot.showMobile)
-            prefs.putBoolean(Prefs.styledKey(Prefs.KEY_SHOW_VALUE, style), snapshot.showValue)
-            prefs.putBoolean(Prefs.styledKey(Prefs.KEY_SHOW_BOLT, style), snapshot.showBolt)
-            prefs.putBoolean(Prefs.styledKey(Prefs.KEY_DUAL_SIM, style), snapshot.dualSim)
-            prefs.putBoolean(Prefs.styledKey(Prefs.KEY_SHOW_SIM_1, style), snapshot.showSim1)
-            prefs.putBoolean(Prefs.styledKey(Prefs.KEY_SHOW_SIM_2, style), snapshot.showSim2)
-            prefs.putInt(Prefs.styledKey(Prefs.KEY_MOBILE_TYPE_MODE, style),
-                snapshot.mobileTypeMode)
-            prefs.putBoolean(Prefs.styledKey(Prefs.KEY_VALUE_CENTRED, style),
-                snapshot.valueCentred)
-            prefs.putInt(Prefs.KEY_TRIO_STYLE, snapshot.trioStyle)
-            prefs.putInt(Prefs.KEY_NAV_STYLE, snapshot.navStyle)
-            prefs.putInt(Prefs.KEY_NAV_LABELS, snapshot.navLabels)
-            prefs.putString(Prefs.styledKey(Prefs.KEY_RING_LAYOUT, style),
-                Prefs.encodeLayout(snapshot.ringZones))
-            prefs.putBoolean(Prefs.KEY_DATA_SIM_ONLY, snapshot.dataSimOnly)
-            prefs.putBoolean(Prefs.KEY_PERF_POWER, snapshot.perfPower)
-                prefs.putBoolean(Prefs.KEY_PERF_TEMP, snapshot.perfTemp)
-            prefs.putBoolean(Prefs.KEY_PERF_TEMP_CHARGING_ONLY, snapshot.perfTempChargingOnly)
-            // The two signal switches and the four capsule nudges. They were writable and
-            // they reached SystemUI on every individual write, so nothing looked wrong
-            // until the framework rebound: syncAllToFramework() is the ONLY path that
-            // replays values chosen while it was unbound, and a key missing from here is
-            // simply never restored - the status bar keeps drawing whatever it last heard.
-            prefs.putInt(Prefs.styledKey(Prefs.KEY_SIGNAL_MODE, style), snapshot.signalMode)
-            prefs.putBoolean(Prefs.styledKey(Prefs.KEY_STACKED_SIGNAL, style),
-                snapshot.stackedSignal)
-            prefs.putInt(Prefs.KEY_CAPSULE_LEFT_DX, snapshot.capsuleLeftDx)
-            prefs.putInt(Prefs.KEY_CAPSULE_LEFT_DY, snapshot.capsuleLeftDy)
-            prefs.putInt(Prefs.KEY_CAPSULE_RIGHT_DX, snapshot.capsuleRightDx)
-            prefs.putInt(Prefs.KEY_CAPSULE_RIGHT_DY, snapshot.capsuleRightDy)
-            prefs.putInt(Prefs.KEY_CAPSULE_LENGTH, snapshot.capsuleLength)
-            prefs.putInt(Prefs.KEY_PERF_SCALE, snapshot.perfScale)
-            prefs.putInt(Prefs.KEY_PERF_WEIGHT, snapshot.perfWeight)
-            prefs.putInt(Prefs.KEY_GLYPH_SCALE, snapshot.glyphScale)
-            prefs.putInt(Prefs.KEY_CAPSULE_SCALE, snapshot.capsuleScale)
-            prefs.putInt(Prefs.KEY_GLYPH_OFFSET_X, snapshot.glyphOffsetX)
-            prefs.putInt(Prefs.KEY_GLYPH_OFFSET_Y, snapshot.glyphOffsetY)
-            prefs.putInt(Prefs.KEY_ICON_OFFSET_X, snapshot.iconOffsetX)
-
-            prefs.putBoolean(Prefs.KEY_DEMO_MOBILE_TYPE, snapshot.demoMobileType)
-            prefs.putBoolean(Prefs.KEY_DEMO_DUAL_SIM, snapshot.demoDualSim)
-            prefs.putBoolean(Prefs.KEY_TYPE_FOLLOW_NR_ADVANCED, snapshot.typeFollowNrAdvanced)
-            prefs.putBoolean(Prefs.KEY_SYS_CHARGE_ICON, snapshot.sysChargeIcon)
-            prefs.putBoolean(Prefs.KEY_SYS_CHARGE_ICON_LEFT, snapshot.sysChargeIconLeft)
-            prefs.putBoolean(Prefs.KEY_POWER_SAVE_COLOR, snapshot.powerSaveColor)
-            prefs.putInt(Prefs.KEY_DUAL_STACK_DY, snapshot.dualStackDy)
-            prefs.putBoolean(Prefs.KEY_DUAL_STACK_SIM2_ON_TOP, snapshot.dualStackSim2OnTop)
-            prefs.putBoolean(Prefs.KEY_DUAL_STACK_MATRIX, snapshot.dualStackMatrix)
-            prefs.putInt(Prefs.KEY_DUAL_MATRIX_SIZE, snapshot.dualMatrixSize)
-            prefs.putInt(Prefs.KEY_DUAL_MATRIX_GAP, snapshot.dualMatrixGap)
-            prefs.putInt(Prefs.KEY_DUAL_MATRIX_DY, snapshot.dualMatrixDy)
-            prefs.putInt(Prefs.KEY_DUAL_MOUTH_EXTRA, snapshot.dualMouthExtra)
-            prefs.putInt(Prefs.KEY_CHARGE_GAP_GLYPH, snapshot.chargeGapGlyph)
-            prefs.putInt(Prefs.KEY_CHARGE_GAP_ICON, snapshot.chargeGapIcon)
-            // A key missing from this list is re-pushed as its default after every
-            // framework reconnect, so a chosen font would silently revert on the
-            // next bind. This is the list DEVELOPMENT.md calls out for exactly that
-            // reason.
-            prefs.putString(Prefs.KEY_FONT_PATH, snapshot.fontPath)
-
-            prefs.putBoolean(Prefs.KEY_ROLE_COLORS, snapshot.roleColors)
-            prefs.putInt(Prefs.KEY_COLOR_CRITICAL_ON_DARK, snapshot.criticalOnDark)
-            prefs.putInt(Prefs.KEY_COLOR_CRITICAL_ON_LIGHT, snapshot.criticalOnLight)
-            prefs.putInt(Prefs.KEY_COLOR_CHARGING_ON_DARK, snapshot.chargingOnDark)
-            prefs.putInt(Prefs.KEY_COLOR_CHARGING_ON_LIGHT, snapshot.chargingOnLight)
-            prefs.putInt(Prefs.KEY_COLOR_LOW_ON_DARK, snapshot.lowOnDark)
-            prefs.putInt(Prefs.KEY_COLOR_LOW_ON_LIGHT, snapshot.lowOnLight)
-            prefs.putInt(Prefs.KEY_LOW_THRESHOLD, snapshot.lowThreshold)
-
-            prefs.putInt(Prefs.KEY_RING_STROKE, snapshot.ringStroke)
-            prefs.putInt(Prefs.KEY_ARC_STROKE, snapshot.arcStroke)
-            prefs.putInt(Prefs.KEY_VALUE_SIZE, snapshot.valueSize)
-            prefs.putInt(Prefs.KEY_VALUE_WEIGHT, snapshot.valueWeight)
-            // The clock's own pair. No migration is needed here even though the two
-            // keys are new: TrioSettings reads them with the value's size and weight
-            // as the fallback, so writing the snapshot's own clockSize - which the
-            // repository has already defaulted to the value's - reproduces exactly
-            // the look an install had when the two readings shared one size.
-            prefs.putInt(Prefs.KEY_CLOCK_SIZE, snapshot.clockSize)
-            prefs.putInt(Prefs.KEY_CLOCK_WEIGHT, snapshot.clockWeight)
-            prefs.putInt(Prefs.KEY_EXCLUDE_REGIONS, snapshot.excludeRegions)
-            prefs.putInt(Prefs.KEY_TYPE_SIZE, snapshot.typeSize)
-            prefs.putInt(Prefs.KEY_OUT_TYPE_SIZE_DP, snapshot.outTypeSize)
-            prefs.putInt(Prefs.KEY_OUT_SIGNAL_SIZE, snapshot.outSignalSize)
-            prefs.putInt(Prefs.KEY_OUT_TYPE_MARGIN_LEFT, snapshot.outTypeMarginLeft)
-            prefs.putInt(Prefs.KEY_OUT_TYPE_MARGIN_RIGHT, snapshot.outTypeMarginRight)
-            prefs.putInt(Prefs.KEY_OUT_SIGNAL_MARGIN, snapshot.outSignalMargin)
-            prefs.putInt(Prefs.KEY_OUT_SIGNAL_MARGIN_RIGHT, snapshot.outSignalMarginRight)
-            prefs.putInt(Prefs.KEY_TYPE_SUFFIX_SCALE, snapshot.typeSuffixScale)
-            prefs.putInt(Prefs.KEY_TYPE_WEIGHT, snapshot.typeWeight)
-            prefs.putInt(Prefs.KEY_TRACK_ALPHA, snapshot.trackAlpha)
-
-            // Sent on connect as well as on write, because both are drawing sizes the
-            // hooked process cannot re-derive: a value changed while the framework was
-            // unbound would otherwise never reach SystemUI.
-            prefs.putInt(Prefs.KEY_BOLT_SCALE, snapshot.boltScale)
-            prefs.putInt(Prefs.KEY_WIFI_SCALE, snapshot.wifiScale)
-            prefs.putBoolean(Prefs.KEY_TYPE_HIDE_ON_WIFI, snapshot.typeHideOnWifi)
-            prefs.putBoolean(Prefs.KEY_TYPE_HIDE_ON_DATA_OFF, snapshot.typeHideOnDataOff)
-            prefs.putInt(Prefs.KEY_RING_TYPE_SIM, snapshot.ringTypeSim)
-            prefs.putBoolean(Prefs.KEY_RING_WARN_NO_SERVICE, snapshot.ringWarnNoService)
-            prefs.putBoolean(Prefs.KEY_CHARGING_SHOWS_VALUE, snapshot.chargingShowsValue)
-            prefs.putInt(Prefs.KEY_DOT_SCALE, snapshot.dotScale)
-            prefs.putString(Prefs.KEY_OUT_ORDER, Prefs.encodeOutOrder(snapshot.outOrder))
-
-            prefs.putBoolean(Prefs.KEY_DEBUG_LOG, current.getBoolean(Prefs.KEY_DEBUG_LOG, Prefs.DEF_DEBUG_LOG))
-        }
+    fun syncAllToFramework() = synchronized(syncLock) {
+        push { mirrorSettings(preferences(), it) }
         notifyModule()
+    }
+
+    /** Copy both layouts. A missing capsule key must keep inheriting future ring edits. */
+    @Suppress("DEPRECATION")
+    internal fun mirrorSettings(source: SharedPreferences, editor: SharedPreferences.Editor) {
+        val stored = source.all
+        val ring = TrioSettings.from(source, density, Prefs.STYLE_RING).toBundle()
+        ring.putInt(Prefs.KEY_TRIO_STYLE, Prefs.normalizeTrioStyle(
+            source.getInt(Prefs.KEY_TRIO_STYLE, Prefs.DEF_TRIO_STYLE)))
+        for (key in ring.keySet()) {
+            // Keep the original layout for capsule inheritance, before ring-only repairs.
+            val value = if (key == Prefs.KEY_RING_LAYOUT) stored[key] ?: ring[key] else ring[key]
+            editor.putSetting(key, value)
+        }
+        for (base in Prefs.STYLED_KEYS) {
+            val key = Prefs.styledKey(base, Prefs.STYLE_CAPSULE)
+            if (key in stored) editor.putSetting(key, stored[key]) else editor.remove(key)
+        }
+    }
+
+    internal fun exportSettings(uri: Uri): Boolean {
+        val values = preferences().all.ifEmpty { mapOf(Prefs.KEY_ENABLED to Prefs.DEF_ENABLED) }
+        return SettingsArchive.export(appContext, uri, values)
+    }
+
+    internal fun readBackup(uri: Uri) = SettingsImport.read(appContext, uri)
+
+    /** One local transaction followed by one complete framework sync and reload. */
+    internal suspend fun restoreSettings(backup: SettingsImport) {
+        val installed = backup.font?.let { FontInstaller.restore(appContext, it, backup.fontName) }
+        val previous = preferences().getString(Prefs.KEY_FONT_PATH, "").orEmpty()
+        val font = installed?.absolutePath ?: if (backup.missingFont) previous else ""
+        val next = backup.values + (Prefs.KEY_FONT_PATH to font)
+        synchronized(syncLock) {
+            val current = preferences()
+            val old = current.all
+            if (!current.replaceSettings(next)) {
+                // A failed SharedPreferences commit may have changed the in-memory map.
+                current.replaceSettings(old)
+                installed?.delete()
+                error("Could not save settings")
+            }
+            syncAllToFramework()
+        }
+        if (previous.isNotEmpty() && previous != font) FontInstaller.remove(previous)
+    }
+
+    private fun SharedPreferences.replaceSettings(values: Map<String, *>): Boolean {
+        val editor = edit().clear()
+        for ((key, value) in values) editor.putSetting(key, value)
+        return editor.commit()
+    }
+
+    private fun SharedPreferences.Editor.putSetting(key: String, value: Any?) {
+        when (value) {
+            is Boolean -> putBoolean(key, value)
+            is Int -> putInt(key, value)
+            is String -> putString(key, value)
+            else -> error("Unsupported setting: $key")
+        }
     }
 
     private fun writeBoolean(key: String, value: Boolean) {
@@ -608,5 +554,6 @@ class SettingsRepository(context: Context) {
 
     private companion object {
         const val TAG = "HyperDuo"
+        val syncLock = Any()
     }
 }
