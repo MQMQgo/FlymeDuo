@@ -8,6 +8,7 @@ import kotlinx.coroutines.withContext
 import java.io.BufferedInputStream
 import java.io.File
 import java.io.InputStream
+import java.security.MessageDigest
 
 /**
  * Copies a font the user picked into a place the hooked SystemUI process can
@@ -100,9 +101,14 @@ internal object FontInstaller {
         }
 
     /** Restore under this package's media directory. Keep the previous file until commit. */
-    internal fun restore(context: Context, staged: File, name: String): File {
+    internal fun restore(context: Context, staged: File, name: String, previous: String): File {
         val dir = checkNotNull(destinationDir(context))
         val requested = File(dir, safeName(name))
+        // Re-importing the same backup should keep the current font's name and path.
+        if (requested.absolutePath == previous && requested.isFile && requested.canRead()
+            && requested.length() == staged.length() && digest(requested).contentEquals(digest(staged))) {
+            return requested
+        }
         val target = if (requested.createNewFile()) requested else
             File.createTempFile(requested.nameWithoutExtension.padEnd(3, '_') + "-", "." + requested.extension, dir)
         try {
@@ -118,6 +124,12 @@ internal object FontInstaller {
             target.delete()
             throw error
         }
+    }
+
+    private fun digest(file: File): ByteArray {
+        val hash = MessageDigest.getInstance("SHA-256")
+        file.forEachBlock { bytes, count -> hash.update(bytes, 0, count) }
+        return hash.digest()
     }
 
     /** Deletes [path] if it is one of ours, so removing a font leaves nothing behind. */

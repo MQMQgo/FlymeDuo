@@ -21,6 +21,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
@@ -191,8 +192,11 @@ internal fun BackupCard(actions: BackupActions) {
 
 @Composable
 private fun ImportDialog(backup: SettingsImport, controller: BackupController) {
-    val summary = mutableListOf(stringResource(R.string.backup_confirm_summary, backup.values.size))
-    if (backup.skipped > 0) summary += stringResource(R.string.backup_skipped, backup.skipped)
+    val count = backup.values.size
+    val summary = mutableListOf(pluralStringResource(R.plurals.backup_confirm_summary, count, count))
+    if (backup.skipped > 0) {
+        summary += pluralStringResource(R.plurals.backup_skipped, backup.skipped, backup.skipped)
+    }
     if (backup.missingFont) summary += stringResource(R.string.backup_missing_font)
     if (backup.font != null) summary += stringResource(R.string.backup_font, backup.fontName)
     OverlayDialog(

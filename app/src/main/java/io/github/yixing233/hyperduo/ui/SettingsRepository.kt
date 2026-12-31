@@ -458,8 +458,8 @@ class SettingsRepository(context: Context) {
 
     /** One local transaction followed by one complete framework sync and reload. */
     internal suspend fun restoreSettings(backup: SettingsImport) {
-        val installed = backup.font?.let { FontInstaller.restore(appContext, it, backup.fontName) }
         val previous = preferences().getString(Prefs.KEY_FONT_PATH, "").orEmpty()
+        val installed = backup.font?.let { FontInstaller.restore(appContext, it, backup.fontName, previous) }
         val font = installed?.absolutePath ?: if (backup.missingFont) previous else ""
         val next = backup.values + (Prefs.KEY_FONT_PATH to font)
         synchronized(syncLock) {
@@ -468,7 +468,7 @@ class SettingsRepository(context: Context) {
             if (!current.replaceSettings(next)) {
                 // A failed SharedPreferences commit may have changed the in-memory map.
                 current.replaceSettings(old)
-                installed?.delete()
+                if (font != previous) installed?.delete()
                 error("Could not save settings")
             }
             syncAllToFramework()

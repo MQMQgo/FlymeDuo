@@ -11,8 +11,14 @@
     <string name="backup_invalid">Cannot read settings. Choose a complete FlymeDuo backup or the original settings XML.</string>
     <string name="backup_no_picker">Could not open the exporter or system file picker.</string>
     <string name="backup_confirm_title">Import settings?</string>
-    <string name="backup_confirm_summary">This will replace your current configuration with %1$d saved preferences. Missing settings will return to their defaults.</string>
-    <string name="backup_skipped">This version will skip %1$d additional unsupported preferences.</string>
+    <plurals name="backup_confirm_summary">
+        <item quantity="one">This will replace your current configuration with %1$d saved setting. Missing settings will return to their defaults.</item>
+        <item quantity="other">This will replace your current configuration with %1$d saved settings. Missing settings will return to their defaults.</item>
+    </plurals>
+    <plurals name="backup_skipped">
+        <item quantity="one">This version will skip %1$d unsupported setting.</item>
+        <item quantity="other">This version will skip %1$d unsupported settings.</item>
+    </plurals>
     <string name="backup_font">The font %1$s will also be restored.</string>
     <string name="backup_missing_font">The font file is missing. Your current font will be kept.</string>
     <string name="backup_confirm">Import</string>

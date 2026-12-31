@@ -61,7 +61,7 @@ class ExportActivity : ComponentActivity() {
             export.isEnabled = false
             return
         }
-        status.text = getString(R.string.exporter_found, count)
+        status.text = resources.getQuantityString(R.plurals.exporter_found, count, count)
         if (returnToModule) export.setText(R.string.exporter_continue)
         export.setOnClickListener {
             try {

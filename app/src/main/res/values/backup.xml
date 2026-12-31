@@ -11,8 +11,12 @@
     <string name="backup_invalid">无法读取配置，请选择完整的 FlymeDuo 备份或旧版设置 XML。</string>
     <string name="backup_no_picker">无法打开导出助手或系统文件选择器。</string>
     <string name="backup_confirm_title">导入配置？</string>
-    <string name="backup_confirm_summary">将用备份中的 %1$d 项设置替换当前配置。备份中缺少的设置会恢复默认值。</string>
-    <string name="backup_skipped">另有 %1$d 项设置与本版不兼容，将自动跳过。</string>
+    <plurals name="backup_confirm_summary">
+        <item quantity="other">将用备份中的 %1$d 项设置替换当前配置。备份中缺少的设置会恢复默认值。</item>
+    </plurals>
+    <plurals name="backup_skipped">
+        <item quantity="other">另有 %1$d 项设置与本版不兼容，将自动跳过。</item>
+    </plurals>
     <string name="backup_font">将同时恢复字体 %1$s。</string>
     <string name="backup_missing_font">备份里缺少字体文件，将保留当前字体。</string>
     <string name="backup_confirm">确认导入</string>

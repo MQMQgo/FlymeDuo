@@ -2,7 +2,10 @@
     <string name="exporter_short_name">Settings Exporter</string>
     <string name="exporter_name">FlymeDuo Settings Exporter</string>
     <string name="exporter_help">Save your previous settings and custom font to a shared folder such as Downloads. Uninstall this exporter once you have checked the settings in the new FlymeDuo.</string>
-    <string name="exporter_found">Found %1$d saved preferences</string>
+    <plurals name="exporter_found">
+        <item quantity="one">Found %1$d saved setting</item>
+        <item quantity="other">Found %1$d saved settings</item>
+    </plurals>
     <string name="exporter_empty">No saved settings found. If you removed the old app, open an existing backup in the new app.</string>
     <string name="exporter_save">Export settings</string>
     <string name="exporter_continue">Save backup and return to import</string>

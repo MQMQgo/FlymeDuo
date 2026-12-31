@@ -3,7 +3,9 @@
     <string name="exporter_short_name">配置导出助手</string>
     <string name="exporter_name">FlymeDuo 配置导出助手</string>
     <string name="exporter_help">把旧版配置和自定义字体保存到「下载」等公共目录。确认新版 FlymeDuo 已恢复配置后，再卸载此助手。</string>
-    <string name="exporter_found">找到 %1$d 项旧版设置</string>
+    <plurals name="exporter_found">
+        <item quantity="other">找到 %1$d 项旧版设置</item>
+    </plurals>
     <string name="exporter_empty">未找到旧版设置。如果已卸载旧版，请在新版中选择已有备份。</string>
     <string name="exporter_save">导出配置</string>
     <string name="exporter_continue">保存备份并返回新版导入</string>

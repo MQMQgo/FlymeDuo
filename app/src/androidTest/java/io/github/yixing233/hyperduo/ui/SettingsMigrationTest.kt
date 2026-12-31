@@ -2,6 +2,7 @@
 package io.github.yixing233.hyperduo.ui
 
 import android.content.Context
+import android.graphics.fonts.SystemFonts
 import androidx.core.content.FileProvider
 import androidx.test.platform.app.InstrumentationRegistry
 import io.github.mqmqgo.flymeduo.backup.SettingsArchive
@@ -46,6 +47,28 @@ class SettingsMigrationTest {
             assertTrue(runCatching { SettingsImport.read(context, uri) }.isFailure)
         } finally {
             file.delete()
+        }
+    }
+
+    @Test
+    fun reimportKeepsAnIdenticalFontButRejectsDifferentInvalidBytes() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val font = SystemFonts.getAvailableFonts().mapNotNull { it.file }
+            .first { it.extension.equals("ttf", ignoreCase = true) && it.canRead() }
+        val name = "migration-test-${System.nanoTime()}.ttf"
+        val installed = FontInstaller.restore(context, font, name, "")
+        val invalid = File.createTempFile("invalid-font-", ".ttf", context.cacheDir)
+        try {
+            assertEquals(installed, FontInstaller.restore(context, font, name, installed.absolutePath))
+            // Match the length too, so a size-only comparison cannot pass.
+            java.io.RandomAccessFile(invalid, "rw").use { it.setLength(font.length()) }
+            assertTrue(runCatching {
+                FontInstaller.restore(context, invalid, name, installed.absolutePath)
+            }.isFailure)
+            assertArrayEquals(font.readBytes(), installed.readBytes())
+        } finally {
+            invalid.delete()
+            installed.delete()
         }
     }
 
