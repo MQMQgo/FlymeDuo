@@ -13,7 +13,8 @@ import time
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
-PACKAGE = 'io.github.yixing233.hyperduo'
+PACKAGE = 'io.github.mqmqgo.flymeduo'
+MAIN_ACTIVITY = 'io.github.yixing233.hyperduo.ui.MainActivity'
 STYLES = ['HyperOS 底栏', 'HyperOS 悬浮底栏', '液态玻璃底栏']
 LABELS = ['图标和文字', '仅图标', '仅文字']
 
@@ -46,7 +47,7 @@ class Device:
                 xml = self.adb('shell', 'cat /sdcard/hyperduo-navigation-test.xml')
                 root = ET.fromstring(xml)
                 if not any(n.get('package') == PACKAGE for n in root.iter('node')):
-                    raise AssertionError('The foreground UI is outside HyperDuo')
+                    raise AssertionError('The foreground UI is outside FlymeDuo')
                 self.count += 1
                 (self.args.output / f'{self.count:03d}.xml').write_text(xml, encoding='utf-8')
                 return root
@@ -80,7 +81,7 @@ class Device:
         marker = '快捷编辑' if index == 0 else '系统版本'
         if self.find(root, marker) is None:
             raise AssertionError(f'Expected page {index}, missing {marker}')
-        title = 'HyperDuo' if index == 0 else '关于'
+        title = 'FlymeDuo' if index == 0 else '关于'
         titles = [n for n in root.iter('node') if n.get('text') == title]
         if not any(self.bounds(n)[1] < 600 for n in titles):
             raise AssertionError(f'Missing page title: {title}')
@@ -193,7 +194,7 @@ def main():
     args = parser.parse_args()
     device = Device(args)
     original = device.prefs()
-    device.adb('shell', f'am start -n {PACKAGE}/.ui.MainActivity')
+    device.adb('shell', f'am start -n {PACKAGE}/{MAIN_ACTIVITY}')
     time.sleep(1)
     if args.transitions_only:
         device.check_transitions()

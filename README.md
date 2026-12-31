@@ -44,6 +44,10 @@ Flyme 的测量把电池视图锁死在电池图标的本征盒里（约 10dp）
 | 系统 | Flyme AIOS 2（Android 16，API 36）；同代 Flyme 理论可用 |
 | 框架 | LSPosed（libxposed API 102+），已在 2.2.1 上验证 |
 
+从 `1.7.5-flyme.78` 起，FlymeDuo 使用独立包名 `io.github.mqmqgo.flymeduo`。
+从 `.77` 或更早版本升级时，Android 会将新版作为新应用安装。先在 LSPosed 中停用旧包
+`io.github.yixing233.hyperduo`，再启用新版并重新勾选作用域。旧版配置需要在新版中重新设置。
+
 1. 从 [Releases](https://github.com/MQMQgo/FlymeDuo/releases) 下载最新的
    `FlymeDuo-*.apk` 并安装。
 2. LSPosed → 模块 → 启用 **FlymeDuo**，作用域勾选 **系统界面（`com.android.systemui`）**。

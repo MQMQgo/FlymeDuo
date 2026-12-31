@@ -12,18 +12,13 @@ val tagVersionName = (findProperty("hyperduoVersionName") as String?)?.takeIf { 
 val tagVersionCode = (findProperty("hyperduoVersionCode") as String?)?.toIntOrNull()
 
 android {
-    // io.github.* because LSPosed's module repo verifies a reverse-domain id
-    // against a DNS TXT record for the root domain: hyperduo.com is registered
-    // by someone else, so anything under it would fail the check. The
-    // io.github.<user> form needs no domain and no TXT record.
+    // Namespace of the settings classes and the Xposed entry point.
     namespace = "io.github.yixing233.hyperduo"
     compileSdk = 37
 
     defaultConfig {
-        // Changing this makes the module a different app to Android: an existing
-        // com.hyperduo.trio install cannot be updated in place, and its settings
-        // and LSPosed scope entry do not carry over. Uninstall the old one first.
-        applicationId = "io.github.yixing233.hyperduo"
+        // Android and LSPosed use the installed package ID to identify this fork.
+        applicationId = "io.github.mqmqgo.flymeduo"
         minSdk = 29
         targetSdk = 36
         versionCode = tagVersionCode ?: 2
@@ -31,8 +26,7 @@ android {
     }
 
     signingConfigs {
-        // Same keystore the hand-rolled pipeline used, so that in-place updates
-        // over the already-installed module keep working.
+        // Keep the existing FlymeDuo signing key for subsequent releases.
         create("hyperduo") {
             storeFile = rootProject.file(".tools/debug.keystore")
             storePassword = "android"
@@ -68,6 +62,7 @@ android {
 
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 
     // Keep META-INF/xposed/{java_init.list,scope.list,module.prop} in the APK.

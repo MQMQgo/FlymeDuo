@@ -54,7 +54,7 @@
 
         <!-- Launcher entry point so the settings app can also be opened directly. -->
         <activity-alias
-            android:name=".ui.MainActivityAlias"
+            android:name="${applicationId}.ui.MainActivityAlias"
             android:enabled="true"
             android:exported="true"
             android:label="@string/app_name"

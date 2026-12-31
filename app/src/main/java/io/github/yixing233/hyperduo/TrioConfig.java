@@ -214,7 +214,7 @@ public final class TrioConfig {
                     onReloadBroadcast(intent);
                 }
             };
-            final IntentFilter filter = new IntentFilter(Prefs.ACTION_RELOAD);
+            final IntentFilter filter = new IntentFilter(Prefs.reloadAction(BuildConfig.APPLICATION_ID));
             if (Build.VERSION.SDK_INT >= 33) {
                 // The sender is a different app, so the receiver has to be
                 // exported. That does mean any app can forge this intent; the

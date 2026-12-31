@@ -580,7 +580,7 @@ class SettingsRepository(context: Context) {
      */
     private fun notifyModule() {
         runCatching {
-            val intent = Intent(Prefs.ACTION_RELOAD)
+            val intent = Intent(Prefs.reloadAction(appContext.packageName))
                 .setPackage(Prefs.SYSTEMUI_PACKAGE)
                 .putExtras(TrioSettings.from(preferences(), density).toBundle())
             appContext.sendBroadcast(intent)

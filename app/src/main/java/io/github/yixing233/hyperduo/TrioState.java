@@ -472,7 +472,7 @@ final class TrioState {
             DataPresence.start(sContext);
             MobileNetworkPresence.start(sContext);
             sModuleResources = sContext.getPackageManager()
-                    .getResourcesForApplication("io.github.yixing233.hyperduo");
+                    .getResourcesForApplication(BuildConfig.APPLICATION_ID);
         } catch (PackageManager.NameNotFoundException ignored) {
             // Use the fallback label if SystemUI cannot load the module's resources.
         } catch (Throwable ignored) {
