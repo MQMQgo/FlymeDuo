@@ -28,6 +28,9 @@ import java.util.Arrays;
 public final class RingSlotsTest {
     static int checks;
     static final int SIZE = 480;
+    static final TrioZones.Zone[] RING_ZONES = {
+            TrioZones.Zone.TOP, TrioZones.Zone.CENTRE, TrioZones.Zone.BOTTOM
+    };
     static void ok(boolean condition, String message) {
         checks++;
         if (!condition) throw new AssertionError(message);
@@ -55,30 +58,42 @@ public final class RingSlotsTest {
         for (int z = 0; z < Prefs.ZONE_COUNT; z++) {
             ok(zone(fresh, z).length == 0, "a fresh install starts with zone " + z + " empty");
         }
-        ok(Prefs.EMPTY_LAYOUT.equals(Prefs.encodeLayout(fresh.ringZones)),
-                "the empty layout round-trips as the empty layout");
+        ok("|||".equals(Prefs.encodeLayout(fresh.ringZones)),
+                "the current encoding includes the capsule's fourth slot");
+        ok(Arrays.deepEquals(Prefs.decodeLayout("||"), Prefs.decodeLayout("|||")),
+                "old three-zone and current four-zone empty backups restore identically");
     }
 
     /** The string encoding: round trip, tolerance for junk, and the migration from ints. */
     static void encoding() {
-        int[][] zones = { { Prefs.PART_VALUE, Prefs.PART_WIFI }, { Prefs.PART_MOBILE }, {} };
+        int[][] zones = { { Prefs.PART_VALUE, Prefs.PART_WIFI }, { Prefs.PART_TYPE },
+                { Prefs.PART_SIM_1, Prefs.PART_SIM_2 }, {} };
         String encoded = Prefs.encodeLayout(zones);
-        ok("3,1|2|".equals(encoded), "the encoding keeps order and empty zones: " + encoded);
+        ok("3,1|5|7,8|".equals(encoded), "the encoding keeps order and empty zones: " + encoded);
         int[][] back = Prefs.decodeLayout(encoded);
-        for (int z = 0; z < 3; z++) {
+        for (int z = 0; z < Prefs.ZONE_COUNT; z++) {
             ok(Arrays.equals(back[z], zones[z]), "zone " + z + " survives the round trip");
         }
+        ok(Arrays.deepEquals(Prefs.decodeLayout("3,1|5|7,8"), back),
+                "a three-zone backup restores both rows without moving other pieces");
+        int[][] legacy = Prefs.decodeLayout("3,1|2|8");
+        ok(legacy[1].length == 0 && Arrays.equals(legacy[2],
+                new int[] { Prefs.PART_SIM_2, Prefs.PART_SIM_1 }),
+                "a retired centre meter moves below the existing bottom priority as SIM 1");
+        int[][] capsule = Prefs.decodeLayout("1|7|8|6", Prefs.STYLE_CAPSULE);
+        ok("1|7|8|6".equals(Prefs.encodeLayout(capsule)),
+                "ring-only repairs do not change the capsule or its left slot");
         // Order is the data, so it must not be normalised into sorted order.
-        int[][] ordered = { { Prefs.PART_MOBILE, Prefs.PART_VALUE }, {}, {} };
+        int[][] ordered = { { Prefs.PART_SIM_2, Prefs.PART_VALUE }, {}, {}, {} };
         ok(Arrays.equals(Prefs.decodeLayout(Prefs.encodeLayout(ordered))[0], ordered[0]),
                 "a deliberately reversed list stays reversed");
 
         // Junk is dropped piece by piece rather than rejecting the whole layout: one
         // damaged entry must not blank the other two zones.
-        int[][] tolerant = Prefs.decodeLayout("3,x,99,0,-1,1|2|");
+        int[][] tolerant = Prefs.decodeLayout("3,x,99,0,-1,1|5|");
         ok(Arrays.equals(tolerant[0], new int[] { Prefs.PART_VALUE, Prefs.PART_WIFI }),
                 "unknown ids are dropped, the rest of the zone survives");
-        ok(Arrays.equals(tolerant[1], new int[] { Prefs.PART_MOBILE }), "a clean zone is untouched");
+        ok(Arrays.equals(tolerant[1], new int[] { Prefs.PART_TYPE }), "a clean zone is untouched");
         // A duplicate in one zone would draw the same thing twice and make the priority
         // list ambiguous about which copy wins.
         int[][] dupe = Prefs.decodeLayout("3,3,1||");
@@ -86,15 +101,15 @@ public final class RingSlotsTest {
                 "a duplicate inside one zone is collapsed");
         ok(Prefs.decodeLayout(null)[0].length == 0, "null decodes to empty");
         ok(Prefs.decodeLayout("")[0].length == 0, "an empty string decodes to empty");
-        ok(Prefs.decodeLayout("|||")[0].length == 0, "extra sections are ignored");
+        ok(Arrays.deepEquals(back, Prefs.decodeLayout(encoded + "|6")), "extra sections are ignored");
 
         // The retired packed encodings, four-bit then three-bit.
         String fourBit = Prefs.migrateLayout(String.valueOf(
                 Prefs.packRingParts(Prefs.PART_VALUE, Prefs.PART_WIFI, Prefs.PART_MOBILE)), null);
         int[][] migrated = Prefs.decodeLayout(fourBit);
         ok(migrated[0][0] == Prefs.PART_VALUE && migrated[1][0] == Prefs.PART_WIFI
-                && migrated[2][0] == Prefs.PART_MOBILE,
-                "the four-bit layout migrates every zone");
+                && migrated[2][0] == Prefs.PART_SIM_1,
+                "the four-bit layout migrates every zone and the retired meter");
         for (int z = 0; z < 3; z++) {
             ok(migrated[z].length == 1, "migration produces one candidate per non-empty zone");
         }
@@ -103,7 +118,7 @@ public final class RingSlotsTest {
         String threeBit = Prefs.migrateLayout(null, String.valueOf(1 | 3 << 3 | 2 << 6));
         int[][] old = Prefs.decodeLayout(threeBit);
         ok(old[0][0] == Prefs.PART_WIFI && old[1][0] == Prefs.PART_VALUE
-                && old[2][0] == Prefs.PART_MOBILE, "the three-bit layout migrates to the same zones");
+                && old[2][0] == Prefs.PART_SIM_1, "the three-bit layout migrates to the same zones");
         ok(Prefs.decodeLayout(Prefs.migrateLayout(null, null))[0].length == 0,
                 "no stored layout at all migrates to empty");
         // -1 was the automatic-layout sentinel; there is no automatic layout to restore, and
@@ -182,14 +197,22 @@ public final class RingSlotsTest {
         ok(on.showWifi, "placing the arcs switches them on");
         ok(!off.showWifi, "the input is not mutated");
 
-        // The picker offers everything legal in the ring, and every piece fits every zone.
-        for (TrioZones.Zone z : TrioZones.Zone.values()) {
+        // The old aggregate meter can be imported, but only the two SIM rows are offered.
+        for (TrioZones.Zone z : RING_ZONES) {
             for (TrioZones.Part part : TrioZones.Part.values()) {
+                boolean signal = part == TrioZones.Part.SIM_1 || part == TrioZones.Part.SIM_2;
+                boolean allowed = part != TrioZones.Part.MOBILE
+                        && !(z == TrioZones.Zone.CENTRE && signal);
+                ok(TrioZones.placementChoices(z, base(), 0).contains(part) == allowed,
+                        "picker offers exactly the legal ring pieces: " + part + "/" + z);
+                if (part == TrioZones.Part.MOBILE) continue;
                 TrioSettings placed = TrioZones.withPiece(base(), z.ordinal(), part);
-                ok(zone(placed, z.ordinal())[0] == TrioZones.encodePart(part),
-                        "every component fits every zone: " + part + "/" + z);
-                ok(TrioZones.placementChoices(z, base(), 0).contains(part),
-                        "picker offers components without live SIMs");
+                if (allowed) {
+                    ok(zone(placed, z.ordinal())[0] == TrioZones.encodePart(part),
+                            "a legal component takes the requested zone: " + part + "/" + z);
+                } else {
+                    ok(placed.equals(base()), "a refused signal placement leaves the layout intact");
+                }
             }
         }
     }
@@ -295,21 +318,31 @@ public final class RingSlotsTest {
         ok(TrioAppearance.of(s).foldsMobile(), "and what claims the native slot");
     }
 
-    static BufferedImage draw(TrioSettings s, TrioAppearance.Ring r) throws Exception {
+    static BufferedImage draw(TrioSettings s, TrioAppearance.Ring r, boolean batteryOnly) throws Exception {
         BufferedImage image = new BufferedImage(SIZE, SIZE, BufferedImage.TYPE_INT_ARGB);
         Graphics2D g = image.createGraphics();
         Canvas c = new Canvas(g); c.scale(4f, 4f);
-        Method draw = TrioRenderer.class.getDeclaredMethod("drawFreeRing", Canvas.class, int.class,
-                boolean.class, int.class, int.class, int[].class, String.class, int.class,
-                int.class, TrioAppearance.class, TrioAppearance.Ring.class);
-        draw.setAccessible(true);
-        draw.invoke(null, c, 100, false, 3, 4, new int[] {2, 4}, "5GA", 0xffff0000,
-                0xffffffff, TrioAppearance.of(s), r);
+        if (batteryOnly) {
+            // Clearing r.parts closes the lower opening, which changes the battery pixels.
+            Method draw = TrioRenderer.class.getDeclaredMethod("drawBattery", Canvas.class,
+                    int.class, int.class, int.class, TrioAppearance.class,
+                    float.class, float.class, float.class, float.class);
+            draw.setAccessible(true);
+            draw.invoke(null, c, 100, 0xffff0000, 0xffffffff, TrioAppearance.of(s),
+                    r.gapStart(), r.gapEnd(), r.sweep(), r.arcStart());
+        } else {
+            Method draw = TrioRenderer.class.getDeclaredMethod("drawFreeRing", Canvas.class, int.class,
+                    boolean.class, int.class, int.class, int[].class, String.class, int.class,
+                    int.class, TrioAppearance.class, TrioAppearance.Ring.class);
+            draw.setAccessible(true);
+            draw.invoke(null, c, 100, false, 3, 4, new int[] {2, 4}, "5GA", 0xffff0000,
+                    0xffffffff, TrioAppearance.of(s), r);
+        }
         g.dispose(); return image;
     }
 
     static void pixels() throws Exception {
-        for (TrioZones.Zone zone : TrioZones.Zone.values()) for (TrioZones.Part part : TrioZones.Part.values())
+        for (TrioZones.Zone zone : RING_ZONES) for (TrioZones.Part part : TrioZones.ringChoices(zone))
             for (int stroke : new int[] {4, 8, 16}) for (int size : new int[] {18, 90}) {
                 TrioSettings s = TrioZones.withPiece(base(), zone.ordinal(), part);
                 s.ringStroke = s.arcStroke = stroke;
@@ -318,9 +351,8 @@ public final class RingSlotsTest {
                 TrioAppearance a = TrioAppearance.of(s);
                 TrioAppearance.Ring r = a.ring(100, true, 3, "5GA", 2);
                 ok(TrioZones.occupant(zone, a, r) == part, "runtime occupant matches requested component");
-                BufferedImage full = draw(s, r);
-                Arrays.fill(r.parts, 0); // Same battery gap; isolate component ink only.
-                BufferedImage ring = draw(s, r);
+                BufferedImage full = draw(s, r, false);
+                BufferedImage ring = draw(s, r, true);
                 int ink = 0, outside = 0, overlap = 0;
                 float top = zone == TrioZones.Zone.TOP ? 0
                         : zone == TrioZones.Zone.CENTRE ? TrioGeometry.ZONE_CUT_TOP
